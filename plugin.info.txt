@@ -1,0 +1,6 @@
+base   codeenhancement
+author Robert Poch
+date   2026-12-30
+name   Code Enhancement
+desc   Adds a copy-to-clipboard button to code and file blocks (JavaScript only, made for the Bootstrap3 template)
+url    https://www.dokuwiki.org/plugin:codeenhancement

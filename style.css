@@ -1,0 +1,128 @@
+/* DokuWiki Plugin codeenhancement */
+
+.dokuwiki .codeenhancement-wrap {
+    position: relative;
+    display: flow-root; /* sit beside floats (e.g. TOC) like the pre does */
+}
+
+.dokuwiki .codeenhancement-wrap > pre.code,
+.dokuwiki .codeenhancement-wrap > pre.file {
+    padding-right: 5em;
+}
+
+/* DokuWiki core adds its own copy button (secure context only) - we replace it */
+.dokuwiki .codeenhancement-wrap .code-copy-btn {
+    display: none !important;
+}
+
+/* ---------- toolbar ---------- */
+
+.dokuwiki .codeenhancement-tools {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    display: flex;
+    gap: 4px;
+    opacity: 0.45;
+    transition: opacity 0.15s ease-in-out;
+}
+
+.dokuwiki .codeenhancement-wrap:hover .codeenhancement-tools,
+.dokuwiki .codeenhancement-tools:focus-within {
+    opacity: 1;
+}
+
+/* high specificity: Bootstrap3 template adds .btn .btn-default to all buttons */
+.dokuwiki .codeenhancement-tools .codeenhancement-btn,
+.dokuwiki .codeenhancement-tools .codeenhancement-btn:hover,
+.dokuwiki .codeenhancement-tools .codeenhancement-btn:active,
+.dokuwiki .codeenhancement-tools .codeenhancement-btn:focus {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1;
+    color: #555;
+    background: rgba(255, 255, 255, 0.85);
+    background-image: none;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+    box-shadow: none;
+    text-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.dokuwiki .codeenhancement-tools .codeenhancement-btn:hover {
+    background: #fff;
+    color: #222;
+    border-color: rgba(0, 0, 0, 0.3);
+}
+
+.dokuwiki .codeenhancement-tools .codeenhancement-btn:focus-visible {
+    outline: 2px solid rgba(102, 175, 233, 0.8);
+    outline-offset: 1px;
+}
+
+.dokuwiki .codeenhancement-tools .codeenhancement-btn svg {
+    display: block;
+    width: 16px !important;
+    height: 16px !important;
+    flex: none;
+    pointer-events: none;
+}
+
+.dokuwiki .codeenhancement-tools .codeenhancement-btn.is-active {
+    color: #fff;
+    background: #337ab7;
+    border-color: #2e6da4;
+}
+
+.dokuwiki .codeenhancement-tools .codeenhancement-btn.is-copied {
+    color: #3c763d;
+    border-color: #3c763d;
+}
+
+.dokuwiki .codeenhancement-tools .codeenhancement-btn.is-error {
+    color: #a94442;
+    border-color: #a94442;
+}
+
+/* ---------- line numbers ---------- */
+
+/* numbering needs 1 source line = 1 visual line: disable wrapping */
+.dokuwiki .codeenhancement-wrap.is-numbered > pre.code,
+.dokuwiki .codeenhancement-wrap.is-numbered > pre.file {
+    white-space: pre !important;
+    word-wrap: normal !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    overflow-x: auto;
+}
+
+.dokuwiki .codeenhancement-lines {
+    position: absolute;
+    z-index: 1;
+    overflow: hidden;
+    padding: 0 0.6em 0 0.5em;
+    margin: 0;
+    text-align: right;
+    white-space: pre;
+    color: #999;
+    border-right: 1px solid rgba(0, 0, 0, 0.15);
+    -webkit-user-select: none;
+    user-select: none;
+    pointer-events: none;
+}
+
+@media print {
+    .dokuwiki .codeenhancement-tools {
+        display: none !important;
+    }
+}
