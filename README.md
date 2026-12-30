@@ -17,3 +17,7 @@ DokuWiki's own copy button (added in recent releases) is hidden inside enhanced 
 
 Copy this folder to `lib/plugins/codeenhancement/` in your DokuWiki installation.
 Then purge the cache, for example by opening any page with `?purge=true`.
+
+## License
+
+GPL 2 (see [LICENSE](LICENSE)), like DokuWiki itself.
