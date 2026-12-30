@@ -102,6 +102,44 @@
         return parseFloat(v) || 0;
     }
 
+    /** first non-transparent background color of el or its ancestors */
+    function solidBackground(el) {
+        for (; el && el.nodeType === 1; el = el.parentNode) {
+            var bg = window.getComputedStyle(el).backgroundColor;
+            if (bg && bg !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(bg)) return bg;
+        }
+        return '#fff';
+    }
+
+    function setStyle(el, prop, value) {
+        if (el.style[prop] !== value) el.style[prop] = value; // avoid needless reflows / observer loops
+    }
+
+    /**
+     * (Re)compute gutter position, size, font and the pre's left padding.
+     * Called on toggle and whenever the pre's size or fonts change.
+     */
+    function positionGutter(pre) {
+        var gutter = pre._ceGutter;
+        if (!gutter) return;
+
+        // measure the pre's own left padding without our addition
+        setStyle(pre, 'paddingLeft', pre._ceOrigPadding);
+        var cs = window.getComputedStyle(pre);
+        var basePad = px(cs.paddingLeft);
+
+        setStyle(gutter, 'fontFamily', cs.fontFamily);
+        setStyle(gutter, 'fontSize', cs.fontSize);
+        setStyle(gutter, 'lineHeight', cs.lineHeight);
+        setStyle(gutter, 'backgroundColor', solidBackground(pre));
+        setStyle(gutter, 'top', (pre.offsetTop + px(cs.borderTopWidth) + px(cs.paddingTop)) + 'px');
+        setStyle(gutter, 'left', (pre.offsetLeft + px(cs.borderLeftWidth)) + 'px');
+
+        setStyle(pre, 'paddingLeft', (gutter.offsetWidth + basePad) + 'px');
+        // padding can change height (horizontal scrollbar appearing), so measure height last
+        setStyle(gutter, 'height', Math.max(0, pre.clientHeight - px(cs.paddingTop)) + 'px');
+    }
+
     function showLines(wrap, pre) {
         var count = getCode(pre).split('\n').length;
         var nums = [];
@@ -109,38 +147,45 @@
 
         wrap.classList.add('is-numbered'); // switches the pre to non-wrapping first
 
-        var cs = window.getComputedStyle(pre);
         var gutter = document.createElement('div');
         gutter.className = 'codeenhancement-lines';
         gutter.setAttribute('aria-hidden', 'true');
         var inner = document.createElement('div');
         inner.textContent = nums.join('\n');
         gutter.appendChild(inner);
-
-        gutter.style.fontFamily = cs.fontFamily;
-        gutter.style.fontSize = cs.fontSize;
-        gutter.style.lineHeight = cs.lineHeight;
-        gutter.style.top = (pre.offsetTop + px(cs.borderTopWidth) + px(cs.paddingTop)) + 'px';
-        gutter.style.left = (pre.offsetLeft + px(cs.borderLeftWidth)) + 'px';
-        gutter.style.height = Math.max(0, pre.clientHeight - px(cs.paddingTop)) + 'px';
         wrap.appendChild(gutter);
 
         pre._ceOrigPadding = pre.style.paddingLeft;
-        pre.style.paddingLeft = (gutter.offsetWidth + px(cs.paddingLeft)) + 'px';
-        // padding change can alter height (e.g. scrollbar), re-measure
-        gutter.style.height = Math.max(0, pre.clientHeight - px(cs.paddingTop)) + 'px';
+        pre._ceGutter = gutter;
+        positionGutter(pre);
 
         pre._ceOnScroll = function () {
             inner.style.transform = 'translateY(' + (-pre.scrollTop) + 'px)';
         };
         pre.addEventListener('scroll', pre._ceOnScroll);
-        pre._ceGutter = gutter;
+
+        // keep aligned on resize, responsive font changes, TOC collapse, late web fonts
+        pre._ceReposition = function () { positionGutter(pre); };
+        if (window.ResizeObserver) {
+            pre._ceObserver = new ResizeObserver(pre._ceReposition);
+            pre._ceObserver.observe(pre);
+        }
+        window.addEventListener('resize', pre._ceReposition);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(pre._ceReposition);
     }
 
     function hideLines(wrap, pre) {
+        if (pre._ceObserver) {
+            pre._ceObserver.disconnect();
+            pre._ceObserver = null;
+        }
+        if (pre._ceReposition) {
+            window.removeEventListener('resize', pre._ceReposition);
+            pre._ceReposition = null;
+        }
         if (pre._ceGutter) {
             pre._ceGutter.parentNode.removeChild(pre._ceGutter);
-            pre._ceGutter = null;
+            pre._ceGutter = null; // also makes a pending fonts.ready callback a no-op
         }
         if (pre._ceOnScroll) {
             pre.removeEventListener('scroll', pre._ceOnScroll);
